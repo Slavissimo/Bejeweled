@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Bejeweled</title>
+    <link rel="stylesheet" th:href="@{/css/bejeweled.css}"/>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+    <div class="header-inner">
+        <h1 class="logo">💎 Bejeweled</h1>
+        <nav class="nav-auth">
+            <span th:if="${loggedIn}" class="player-badge">
+                Hráč: <strong th:text="${playerName}">Meno</strong>
+            </span>
+            <a th:if="${!loggedIn}" href="/login" class="btn btn-login">Prihlásiť sa</a>
+            <form th:if="${loggedIn}" action="/logout" method="post" style="display:inline">
+                <button type="submit" class="btn btn-logout">Odhlásiť sa</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="main-layout">
+
+    <!-- LEFT: Game Area -->
+    <section class="game-section">
+        <div class="score-bar">
+            <span>Skóre: <strong id="score" th:text="${score}">0</strong></span>
+            <span id="combo-display" th:if="${combo > 0}">Combo: <strong id="combo" th:text="${'x' + combo}">x1</strong></span>
+            <span id="combo-display" th:if="${combo == 0}" style="display:none">Combo: <strong id="combo">x1</strong></span>
+            <span class="timer-wrap">
+                <span class="timer-label">⏱</span>
+                <span id="timer-display" class="timer-value" th:text="${timeLeft}">120</span>
+                <span class="timer-unit">s</span>
+                <svg class="timer-ring" viewBox="0 0 36 36">
+                    <circle class="timer-ring-bg" cx="18" cy="18" r="15.9"/>
+                    <circle id="timer-ring-bar" class="timer-ring-bar" cx="18" cy="18" r="15.9"
+                            stroke-dasharray="100 100"
+                            stroke-dashoffset="0"/>
+                </svg>
+            </span>
+        </div>
+
+        <!-- Message -->
+        <div id="message-box" class="message-box"
+             th:classappend="${message != null and message.contains('Platny') ? 'success' : (message != null and message.contains('Neplatny') ? 'error' : 'info')}"
+             th:text="${message}"
+             th:style="${message == null or message.isEmpty() ? 'display:none' : ''}">Správa</div>
+
+        <!-- Board -->
+        <div class="board-wrapper" id="board-wrapper"
+             th:style="${gameStarted and !gameOver ? '' : 'display:none'}">
+            <div id="board-container" th:utext="${htmlBoard}"></div>
+            <p class="board-hint">Klikni na kameň, potom na susedný kameň pre výmenu.</p>
+        </div>
+
+        <!-- Game over -->
+        <div class="game-over-box" id="game-over-box" th:style="${gameOver ? '' : 'display:none'}">
+            <h2>🏆 Koniec hry!</h2>
+            <p>Finálne skóre: <strong id="final-score" th:text="${score}">0</strong></p>
+            <p th:if="${!loggedIn}" class="login-hint">
+                <a href="/login">Prihláste sa</a> pre uloženie skóre, komentovanie a hodnotenie.
+            </p>
+        </div>
+
+        <!-- No game yet -->
+        <div class="start-box" id="start-box" th:style="${gameStarted ? 'display:none' : ''}">
+            <p>Vitajte v hre Bejeweled! Kliknite na "Nová hra" pre začiatok.</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button onclick="newGame()" class="btn btn-new">🎮 Nová hra</button>
+            <button onclick="showHint()" class="btn btn-hint" id="hint-btn">💡 Nápoveda</button>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <h3>Legenda kameňov</h3>
+            <div class="legend-items">
+                <span class="gem gem-a">💎 Diamant</span>
+                <span class="gem gem-b">🟢 Smaragd</span>
+                <span class="gem gem-c">🔵 Safír</span>
+                <span class="gem gem-d">🟡 Topáz</span>
+                <span class="gem gem-e">🟣 Ametyst</span>
+                <span class="gem gem-f">🔴 Rubín</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIGHT: Services -->
+    <aside class="sidebar">
+
+        <!-- TOP SCORES -->
+        <div class="sidebar-card">
+            <h2>🏆 Rebríček skóre</h2>
+            <table class="data-table" th:if="${!#lists.isEmpty(topScores)}">
+                <thead>
+                    <tr><th>Hráč</th><th>Body</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${topScores}">
+                        <td th:text="${s.player}">Hráč</td>
+                        <td th:text="${s.points}">0</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p th:if="${#lists.isEmpty(topScores)}" class="empty-note">Zatiaľ žiadne skóre.</p>
+        </div>
+
+        <!-- RATING -->
+        <div class="sidebar-card">
+            <h2>⭐ Hodnotenie</h2>
+            <p>Priemerné hodnotenie:
+                <strong th:text="${avgRating + ' / 5'}">0 / 5</strong>
+            </p>
+            <div th:if="${loggedIn}">
+                <p>Moje hodnotenie:
+                    <strong th:text="${myRating > 0 ? myRating + ' / 5' : 'Nehodnotené'}">-</strong>
+                </p>
+                <form action="/bejeweled" method="get" class="rating-form">
+                    <div class="stars">
+                        <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                            <button type="submit" name="rating" th:value="${i}"
+                                    class="star-btn"
+                                    th:classappend="${myRating >= i ? ' active' : ''}">
+                                ★
+                            </button>
+                        </th:block>
+                    </div>
+                </form>
+            </div>
+            <p th:if="${!loggedIn}" class="login-hint">
+                <a href="/login">Prihláste sa</a> pre hodnotenie.
+            </p>
+        </div>
+
+        <!-- COMMENTS -->
+        <div class="sidebar-card">
+            <h2>💬 Komentáre</h2>
+            <div th:if="${loggedIn}" class="comment-form-wrapper">
+                <form action="/bejeweled" method="get" class="comment-form">
+                    <input type="text" name="comment" placeholder="Napíšte komentár..." class="comment-input" maxlength="200"/>
+                    <button type="submit" class="btn btn-comment">Pridať</button>
+                </form>
+            </div>
+            <p th:if="${!loggedIn}" class="login-hint">
+                <a href="/login">Prihláste sa</a> pre pridanie komentára.
+            </p>
+
+            <div class="comments-list">
+                <div th:each="c : ${comments}" class="comment-item">
+                    <span class="comment-author" th:text="${c.player}">Hráč</span>
+                    <span class="comment-text" th:text="${c.comment}">Komentár</span>
+                </div>
+                <p th:if="${#lists.isEmpty(comments)}" class="empty-note">Zatiaľ žiadne komentáre.</p>
+            </div>
+        </div>
+
+    </aside>
+</main>
+
+<footer class="site-footer">
+    <p>Bejeweled &copy; 2026 | KPI FEI TUKE</p>
+</footer>
+
+<script>
+    let selectedCell = null;
+    let boardLocked = false;   // blokuje klikanie počas animácie
+
+    // ── Výber kameňa ──────────────────────────────────────────────
+    function selectGem(link) {
+        if (boardLocked) return false;
+
+        const row = parseInt(link.getAttribute('data-row'));
+        const col = parseInt(link.getAttribute('data-col'));
+
+        if (!selectedCell) {
+            selectedCell = { row, col, el: link.closest('td') };
+            link.closest('td').classList.add('selected');
+        } else {
+            const r1 = selectedCell.row, c1 = selectedCell.col;
+            selectedCell.el.classList.remove('selected');
+            selectedCell = null;
+
+            if (r1 === row && c1 === col) return false; // ten istý kameň
+
+            makeMove(r1, c1, row, col);
+        }
+        return false;
+    }
+
+    // ── Ťah cez AJAX ──────────────────────────────────────────────
+    function makeMove(row1, col1, row2, col2) {
+        boardLocked = true;
+        clearHintHighlight();
+
+        // Animácia výmeny pred odoslaním
+        animateSwap(row1, col1, row2, col2, () => {
+            fetch(`/bejeweled/move?row1=${row1}&col1=${col1}&row2=${row2}&col2=${col2}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) {
+                        boardLocked = false;
+                        return;
+                    }
+                    // Animácia pádu pred zobrazením nového boardu
+                    updateBoardWithFallAnimation(data);
+                })
+                .catch(err => { console.error(err); boardLocked = false; });
+        });
+    }
+
+    // ── Nová hra ──────────────────────────────────────────────────
+    function newGame() {
+        selectedCell = null;
+        boardLocked = false;
+        clearHintHighlight();
+
+        fetch('/bejeweled/new')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('start-box').style.display = 'none';
+                document.getElementById('game-over-box').style.display = 'none';
+                document.getElementById('board-wrapper').style.display = '';
+                document.getElementById('hint-btn').disabled = false;
+
+                // Nový board s animáciou pádu
+                updateBoardWithFallAnimation(data);
+            })
+            .catch(err => console.error(err));
+    }
+
+    // ── Nápoveda ──────────────────────────────────────────────────
+    function showHint() {
+        if (boardLocked) return;
+        clearHintHighlight();
+
+        fetch('/bejeweled/hint')
+            .then(r => r.json())
+            .then(data => {
+                if (data.error) return;
+                highlightHint(data.row1, data.col1, data.row2, data.col2);
+            })
+            .catch(err => console.error(err));
+    }
+
+    function highlightHint(row1, col1, row2, col2) {
+        const td1 = getCellElement(row1, col1);
+        const td2 = getCellElement(row2, col2);
+        if (td1) td1.classList.add('hint');
+        if (td2) td2.classList.add('hint');
+
+        // Automaticky zruší highlight po 2 sekundách
+        setTimeout(clearHintHighlight, 2000);
+    }
+
+    function clearHintHighlight() {
+        document.querySelectorAll('td.hint').forEach(td => td.classList.remove('hint'));
+    }
+
+    function getCellElement(row, col) {
+        // data-row a data-col sú 1-based
+        return document.querySelector(`td a[data-row="${row}"][data-col="${col}"]`)?.closest('td');
+    }
+
+    // ── Animácia výmeny (CSS swap) ────────────────────────────────
+    function animateSwap(row1, col1, row2, col2, callback) {
+        const td1 = getCellElement(row1, col1);
+        const td2 = getCellElement(row2, col2);
+
+        if (!td1 || !td2) { callback(); return; }
+
+        td1.classList.add('swapping');
+        td2.classList.add('swapping');
+
+        setTimeout(() => {
+            td1.classList.remove('swapping');
+            td2.classList.remove('swapping');
+            callback();
+        }, 200);
+    }
+
+    // ── Animácia pádu gemov ───────────────────────────────────────
+    // Porovná starý a nový board a gemom, ktoré sa "prepadli", pridá CSS triedu
+    function updateBoardWithFallAnimation(data) {
+        // Zapamätáme pozície starých gemov pred nahradením
+        const oldPositions = collectGemPositions();
+
+        // Nahradíme board
+        const container = document.getElementById('board-container');
+        container.innerHTML = data.board;
+
+        // Každý nový gem dostane triedu 'falling' ak sa jeho emoji nenachádza
+        // na rovnakej pozícii v starom boarde (t.j. spadol zhora)
+        const newCells = container.querySelectorAll('td a');
+        newCells.forEach(link => {
+            const row = parseInt(link.getAttribute('data-row'));
+            const col = parseInt(link.getAttribute('data-col'));
+            const emoji = link.querySelector('span')?.textContent?.trim();
+
+            const oldEmoji = oldPositions[`${row},${col}`];
+            if (emoji && emoji !== oldEmoji) {
+                const td = link.closest('td');
+                td.classList.add('falling');
+                // Odstránime triedu po skončení animácie
+                td.addEventListener('animationend', () => td.classList.remove('falling'), { once: true });
+            }
+        });
+
+        updateGameState(data);
+        boardLocked = false;
+    }
+
+    // Vráti mapu {„row,col": emoji} pre aktuálny board
+    function collectGemPositions() {
+        const map = {};
+        document.querySelectorAll('#board-container td a').forEach(link => {
+            const row = link.getAttribute('data-row');
+            const col = link.getAttribute('data-col');
+            const emoji = link.querySelector('span')?.textContent?.trim() ?? '';
+            map[`${row},${col}`] = emoji;
+        });
+        return map;
+    }
+
+    // ── Aktualizácia UI (skóre, combo, správa, game over) ─────────
+    function updateGameState(data) {
+        document.getElementById('score').textContent = data.score;
+
+        const comboDisplay = document.getElementById('combo-display');
+        if (data.combo > 0) {
+            document.getElementById('combo').textContent = 'x' + data.combo;
+            comboDisplay.style.display = '';
+        } else {
+            comboDisplay.style.display = 'none';
+        }
+
+        const msgBox = document.getElementById('message-box');
+        if (data.message) {
+            msgBox.textContent = data.message;
+            msgBox.style.display = '';
+            msgBox.className = 'message-box';
+            if (data.message.includes('Platny')) msgBox.classList.add('success');
+            else if (data.message.includes('Neplatny')) msgBox.classList.add('error');
+            else msgBox.classList.add('info');
+        }
+
+        if (data.gameOver) {
+            document.getElementById('board-wrapper').style.display = 'none';
+            document.getElementById('game-over-box').style.display = '';
+            document.getElementById('final-score').textContent = data.score;
+            document.getElementById('hint-btn').disabled = true;
+        }
+    }
+
+    // Zachováme starý updateGame pre spätnú kompatibilitu
+    function updateGame(data) {
+        updateBoardWithFallAnimation(data);
+    }
+
+    // ── TIMER ──────────────────────────────────────────────────
+    let timerInterval = null;
+    let gameStartTime = null;
+    let totalDuration = 120;
+
+    function startTimer(duration) {
+        stopTimer();
+        totalDuration = duration;
+        gameStartTime = Date.now();
+
+        timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+
+            fetch(`/bejeweled/timer?elapsed=${elapsed}`)
+                .then(r => r.json())
+                .then(data => {
+                    updateTimerDisplay(data.timeLeft, totalDuration);
+                    if (data.timeLeft <= 0 || data.gameOver) {
+                        stopTimer();
+                        if (data.gameOver) {
+                            document.getElementById('board-wrapper').style.display = 'none';
+                            document.getElementById('game-over-box').style.display = '';
+                            document.getElementById('final-score').textContent = data.score;
+                            document.getElementById('hint-btn').disabled = true;
+                            const msgBox = document.getElementById('message-box');
+                            msgBox.textContent = data.message || 'Čas vypršal!';
+                            msgBox.style.display = '';
+                            msgBox.className = 'message-box error';
+                        }
+                    }
+                })
+                .catch(() => {});
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function updateTimerDisplay(timeLeft, total) {
+        const el = document.getElementById('timer-display');
+        const bar = document.getElementById('timer-ring-bar');
+        if (!el) return;
+
+        el.textContent = timeLeft;
+
+        // Farba podľa zostávajúceho času
+        const wrap = document.querySelector('.timer-wrap');
+        wrap.classList.remove('timer-warning', 'timer-danger');
+        if (timeLeft <= 10)      wrap.classList.add('timer-danger');
+        else if (timeLeft <= 30) wrap.classList.add('timer-warning');
+
+        // Kruhový progress bar
+        if (bar) {
+            const pct = total > 0 ? (timeLeft / total) * 100 : 0;
+            bar.style.strokeDasharray = `${pct} 100`;
+        }
+    }
+
+    // Override newGame aby spustil timer
+    const _origNewGame = newGame;
+    function newGame() {
+        stopTimer();
+        fetch('/bejeweled/new')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('start-box').style.display = 'none';
+                document.getElementById('game-over-box').style.display = 'none';
+                document.getElementById('board-wrapper').style.display = '';
+                document.getElementById('hint-btn').disabled = false;
+                updateBoardWithFallAnimation(data);
+                // Resetuj a spusti timer
+                updateTimerDisplay(data.timeLeft || 120, 120);
+                startTimer(data.timeLeft || 120);
+            })
+            .catch(err => console.error(err));
+    }
+</script>
+</body>
+</html>

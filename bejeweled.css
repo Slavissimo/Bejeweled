@@ -1,0 +1,411 @@
+/* =========================================
+   Bejeweled – Global Styles
+   ========================================= */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --kpi-blue: #003e7e;
+    --kpi-gold: #f0a500;
+    --kpi-light: #e8f0fe;
+    --bg: #0a0a1a;
+    --bg2: #111130;
+    --card-bg: #16163a;
+    --card-border: #2a2a5a;
+    --text: #e0e0ff;
+    --text-muted: #8888bb;
+    --success: #22c55e;
+    --error: #ef4444;
+    --info: #3b82f6;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+a { color: var(--kpi-gold); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* =========================================
+   Header
+   ========================================= */
+.site-header {
+    background: linear-gradient(135deg, var(--kpi-blue), #1a1a6e);
+    border-bottom: 2px solid var(--kpi-gold);
+    padding: 0.75rem 1.5rem;
+}
+.header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.logo { font-size: 1.6rem; color: var(--kpi-gold); letter-spacing: 2px; }
+.nav-auth { display: flex; align-items: center; gap: 1rem; }
+.player-badge { color: var(--text-muted); font-size: 0.9rem; }
+
+/* =========================================
+   Buttons
+   ========================================= */
+.btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: transform 0.1s, opacity 0.1s;
+}
+.btn:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-login { background: var(--kpi-gold); color: #000; }
+.btn-logout { background: #444; color: var(--text); }
+.btn-new { background: linear-gradient(135deg, #5b21b6, #7c3aed); color: #fff; }
+.btn-hint { background: linear-gradient(135deg, #b45309, #d97706); color: #fff; }
+.btn-hint:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-comment { background: var(--kpi-blue); color: #fff; padding: 0.4rem 0.8rem; }
+
+/* =========================================
+   Main Layout
+   ========================================= */
+.main-layout {
+    flex: 1;
+    max-width: 1200px;
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 800px) {
+    .main-layout { grid-template-columns: 1fr; }
+}
+
+/* =========================================
+   Game Section
+   ========================================= */
+.game-section { display: flex; flex-direction: column; gap: 1rem; }
+
+.score-bar {
+    display: flex;
+    gap: 2rem;
+    font-size: 1.1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+.score-bar strong { color: var(--kpi-gold); font-size: 1.3rem; }
+
+.message-box {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+.message-box.success { background: #14532d; border-color: #22c55e; color: #86efac; }
+.message-box.error   { background: #450a0a; border-color: #ef4444; color: #fca5a5; }
+.message-box.info    { background: #1e3a5f; border-color: #3b82f6; color: #93c5fd; }
+
+/* =========================================
+   Board
+   ========================================= */
+.board-wrapper { overflow-x: auto; }
+
+.bejeweled-board {
+    border-collapse: collapse;
+    background: var(--card-bg);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(90, 50, 200, 0.4);
+}
+
+.bejeweled-board td {
+    width: 56px;
+    height: 56px;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid #1a1a3e;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.bejeweled-board td:hover { background: #2a2a5a; }
+.bejeweled-board td.selected { background: #4a2a8a; box-shadow: inset 0 0 10px var(--kpi-gold); }
+
+/* Nápoveda – blikajúce zvýraznenie */
+.bejeweled-board td.hint {
+    animation: hint-pulse 0.5s ease-in-out 4;
+}
+@keyframes hint-pulse {
+    0%, 100% { background: var(--card-bg); }
+    50%       { background: #1a6e3a; box-shadow: inset 0 0 14px #22c55e; }
+}
+
+/* Animácia výmeny – krátky flash */
+.bejeweled-board td.swapping {
+    animation: swap-flash 0.2s ease;
+}
+@keyframes swap-flash {
+    0%   { transform: scale(1);    opacity: 1; }
+    50%  { transform: scale(0.75); opacity: 0.5; }
+    100% { transform: scale(1);    opacity: 1; }
+}
+
+/* Animácia pádu – gem padá zhora */
+.bejeweled-board td.falling {
+    animation: gem-fall 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@keyframes gem-fall {
+    0%   { transform: translateY(-120%); opacity: 0; }
+    60%  { transform: translateY(8%);    opacity: 1; }
+    100% { transform: translateY(0);     opacity: 1; }
+}
+
+.bejeweled-board td a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 1.6rem;
+    text-decoration: none;
+}
+
+.board-hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+/* =========================================
+   Game over / Start box
+   ========================================= */
+.game-over-box, .start-box {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 2rem;
+    text-align: center;
+}
+.game-over-box h2 { font-size: 2rem; color: var(--kpi-gold); margin-bottom: 0.5rem; }
+.game-over-box p { font-size: 1.1rem; margin: 0.25rem 0; }
+
+.controls { display: flex; gap: 1rem; }
+
+/* =========================================
+   Legend
+   ========================================= */
+.legend {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+.legend h3 { margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
+.legend-items { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.legend-items span { font-size: 0.85rem; background: #1a1a3e; padding: 0.25rem 0.6rem; border-radius: 4px; }
+
+/* =========================================
+   Sidebar
+   ========================================= */
+.sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+.sidebar-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+}
+.sidebar-card h2 {
+    font-size: 1rem;
+    color: var(--kpi-gold);
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 0.4rem;
+}
+
+/* Data table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.data-table th { color: var(--text-muted); text-align: left; padding: 0.25rem 0; border-bottom: 1px solid var(--card-border); }
+.data-table td { padding: 0.3rem 0; border-bottom: 1px solid #1a1a3e; }
+.data-table tr:last-child td { border-bottom: none; }
+
+.empty-note { color: var(--text-muted); font-size: 0.85rem; font-style: italic; }
+.login-hint { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+/* Rating stars */
+.stars { display: flex; gap: 0.2rem; }
+.star-btn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #444;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.1s;
+    line-height: 1;
+}
+.star-btn:hover, .star-btn.active { color: var(--kpi-gold); transform: scale(1.15); }
+
+/* Comments */
+.comment-form-wrapper { margin-bottom: 0.75rem; }
+.comment-form { display: flex; gap: 0.5rem; }
+.comment-input {
+    flex: 1;
+    background: #1a1a3e;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+}
+.comment-input:focus { outline: none; border-color: var(--kpi-gold); }
+
+.comments-list { max-height: 200px; overflow-y: auto; }
+.comment-item {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #1a1a3e;
+    font-size: 0.85rem;
+}
+.comment-item:last-child { border-bottom: none; }
+.comment-author { font-weight: 600; color: var(--kpi-gold); margin-right: 0.4rem; }
+.comment-text { color: var(--text-muted); }
+
+/* =========================================
+   Footer
+   ========================================= */
+.site-footer {
+    text-align: center;
+    padding: 1rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--card-border);
+    margin-top: auto;
+}
+
+/* =========================================
+   Login Page
+   ========================================= */
+.login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at center, #1a1a6e 0%, var(--bg) 70%);
+}
+.login-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(90,50,200,0.3);
+}
+.login-card h1 { font-size: 2rem; color: var(--kpi-gold); margin-bottom: 0.25rem; }
+.login-card h2 { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+.login-form { text-align: left; display: flex; flex-direction: column; gap: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.3rem; }
+.form-group label { font-size: 0.9rem; color: var(--text-muted); }
+.form-input {
+    background: #1a1a3e;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 0.6rem 0.8rem;
+    font-size: 1rem;
+}
+.form-input:focus { outline: none; border-color: var(--kpi-gold); }
+.demo-accounts {
+    margin-top: 1.5rem;
+    padding: 0.75rem;
+    background: #1a1a3e;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    text-align: left;
+}
+.demo-accounts strong { color: var(--text); }
+
+/* =========================================
+   Timer
+   ========================================= */
+.timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    position: relative;
+    margin-left: auto;
+    padding: 0.15rem 0.75rem 0.15rem 0.5rem;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--card-border);
+    transition: background 0.3s, border-color 0.3s;
+}
+
+.timer-label { font-size: 1rem; line-height: 1; }
+
+.timer-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--kpi-gold);
+    min-width: 2ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s;
+}
+
+.timer-unit {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    align-self: flex-end;
+    margin-bottom: 2px;
+}
+
+/* Kruhový progress ring */
+.timer-ring {
+    width: 32px;
+    height: 32px;
+    transform: rotate(-90deg);
+    margin-left: 4px;
+    flex-shrink: 0;
+}
+
+.timer-ring-bg {
+    fill: none;
+    stroke: var(--card-border);
+    stroke-width: 3.5;
+}
+
+.timer-ring-bar {
+    fill: none;
+    stroke: var(--kpi-gold);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.9s linear, stroke 0.3s;
+}
+
+/* Varovanie – posledných 30s */
+.timer-wrap.timer-warning {
+    border-color: #d97706;
+    background: rgba(217,119,6,0.08);
+}
+.timer-wrap.timer-warning .timer-value { color: #fbbf24; }
+.timer-wrap.timer-warning .timer-ring-bar { stroke: #fbbf24; }
+
+/* Nebezpečenstvo – posledných 10s */
+.timer-wrap.timer-danger {
+    border-color: #ef4444;
+    background: rgba(239,68,68,0.10);
+    animation: timer-pulse 0.6s ease-in-out infinite;
+}
+.timer-wrap.timer-danger .timer-value { color: #f87171; }
+.timer-wrap.timer-danger .timer-ring-bar { stroke: #f87171; }
+
+@keyframes timer-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+    50%       { box-shadow: 0 0 0 5px rgba(239,68,68,0.25); }
+}
